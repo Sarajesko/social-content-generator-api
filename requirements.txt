@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+sqlalchemy
+pydantic
+python-dotenv
+openai==0.28.0
+pymysql
