@@ -1,5 +1,7 @@
 # Social Content Generator API — M4 Act. 3
 
+[![CI](https://github.com/Sarajesko/social-content-generator-api/actions/workflows/ci.yml/badge.svg)](https://github.com/Sarajesko/social-content-generator-api/actions/workflows/ci.yml)
+
 API REST con **FastAPI** para gestionar publicaciones de redes sociales (CRUD) y generar contenido automáticamente con **Azure OpenAI**. Persistencia en **MySQL**.
 
 **Repositorio:** [github.com/Sarajesko/social-content-generator-api](https://github.com/Sarajesko/social-content-generator-api)
@@ -45,6 +47,7 @@ Prototipar un generador de posts para redes:
 | Validación Pydantic | Listo |
 | CORS abierto (`*`) | Listo |
 | Swagger `/docs` | Listo |
+| CI GitHub Actions (syntax check en push/PR) | Listo |
 
 ---
 
