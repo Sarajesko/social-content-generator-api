@@ -243,4 +243,4 @@ curl -s -X POST http://127.0.0.1:8000/api/contents/generate `
 
 ## Autor
 
-**Pablo García Márquez** — M4 Actividad 3 (generación de contenidos con IA).
+**Pablo García Márquez**
