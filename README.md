@@ -1,237 +1,246 @@
-# Generador de contenidos para redes sociales con IA
+# Social Content Generator API — M4 Act. 3
 
-API REST desarrollada con **FastAPI** que permite gestionar publicaciones para redes sociales (CRUD) y generar contenido automáticamente mediante **Azure OpenAI**. Los datos se almacenan en una base de datos **MySQL**.
+API REST con **FastAPI** para gestionar publicaciones de redes sociales (CRUD) y generar contenido automáticamente con **Azure OpenAI**. Persistencia en **MySQL**.
 
-**Autor:** Pablo García Márquez  
-**Actividad:** M4 — Actividad 3
-
----
-
-## Requisitos previos
-
-- Python 3.10 o superior
-- MySQL (local o en Azure)
-- Cuenta de Azure OpenAI con un deployment activo
+**Repositorio:** [github.com/Sarajesko/social-content-generator-api](https://github.com/Sarajesko/social-content-generator-api)
 
 ---
 
-## Instalación
+## Índice
 
-### 1. Clonar o descargar el proyecto
+1. [¿Para qué sirve?](#para-qué-sirve)
+2. [Qué incluye](#qué-incluye)
+3. [Arquitectura](#arquitectura)
+4. [Estructura](#estructura)
+5. [Requisitos](#requisitos)
+6. [Arranque rápido](#arranque-rápido)
+7. [Modelo de datos](#modelo-de-datos)
+8. [API REST](#api-rest)
+9. [Ejemplos curl](#ejemplos-curl)
+10. [Stack](#stack)
+11. [Solución de problemas](#solución-de-problemas)
+12. [Roadmap](#roadmap)
+13. [Licencia](#licencia)
 
-```powershell
-cd M4_ACT3_Pablo_GarciaMarquez
+---
+
+## ¿Para qué sirve?
+
+Prototipar un generador de posts para redes:
+
+- CRUD de contenidos (plataforma, tono, título, cuerpo, hashtags, enlace);
+- un endpoint de IA que, a partir de un prompt libre, crea un post estructurado y lo guarda en MySQL.
+
+Útil para demos de marketing / content ops con Azure OpenAI.
+
+---
+
+## Qué incluye
+
+| Área | Estado |
+|------|--------|
+| CRUD `/api/contents` | Listo |
+| Generación IA `POST /api/contents/generate` | Listo |
+| Persistencia MySQL (`social_media_posts`) | Listo |
+| Validación Pydantic | Listo |
+| CORS abierto (`*`) | Listo |
+| Swagger `/docs` | Listo |
+
+---
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+  client[Cliente / Swagger] --> api[FastAPI]
+  api --> mysql[(MySQL social_content_db)]
+  api --> azure[Azure OpenAI]
 ```
 
-### 2. Crear y activar el entorno virtual
+---
+
+## Estructura
+
+```
+social-content-generator-api/
+├── m3_pablo_garciaMarquez.py   Aplicación completa (API + modelos + IA)
+├── requirements.txt
+├── .env.example
+├── .gitignore
+├── LICENSE
+└── README.md
+```
+
+La app vive en un único módulo de entrega: `m3_pablo_garciaMarquez.py`.
+
+---
+
+## Requisitos
+
+| Herramienta | Para qué |
+|-------------|----------|
+| **Python 3.10+** | Runtime |
+| **MySQL** | Persistencia |
+| **Azure OpenAI** | `POST /api/contents/generate` |
+
+> Usa `openai==0.28.0` (API legacy Azure: `openai.api_type = "azure"`). Conviene un venv limpio para evitar conflictos con SDKs nuevos.
+
+---
+
+## Arranque rápido
 
 ```powershell
+cd social-content-generator-api
 python -m venv .venv_clean
 .\.venv_clean\Scripts\Activate.ps1
-```
-
-### 3. Instalar dependencias
-
-```powershell
 pip install -r requirements.txt
+copy .env.example .env
 ```
 
-Dependencias principales:
+Crea la base:
 
-| Paquete | Uso |
-|---|---|
-| `fastapi` | Framework de la API |
-| `uvicorn` | Servidor ASGI |
-| `sqlalchemy` | ORM y conexión a MySQL |
-| `pydantic` | Validación de schemas |
-| `openai==0.28.0` | Cliente Azure OpenAI |
-| `pymysql` | Driver MySQL |
-| `python-dotenv` | Variables de entorno |
+```sql
+CREATE DATABASE social_content_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
 
-### 4. Configurar variables de entorno
-
-Crear un archivo `.env` en la raíz del proyecto:
+Edita `.env`:
 
 ```env
-DATABASE_URL=mysql+pymysql://usuario:contraseña@localhost:3306/task_manager_api
+DATABASE_URL=mysql+pymysql://usuario:contraseña@localhost:3306/social_content_db
 OPENAI_API_KEY=tu_clave_de_azure_openai
 AZURE_OPENAI_ENDPOINT=https://tu-recurso.openai.azure.com
 AZURE_OPENAI_API_VERSION=2025-01-01-preview
 AZURE_OPENAI_DEPLOYMENT=nombre-de-tu-deployment
 ```
 
-> **Nota:** No subas el archivo `.env` a repositorios públicos. Contiene credenciales sensibles.
-
-### 5. Crear la base de datos en MySQL
-
-```sql
-CREATE DATABASE task_manager_api;
-```
-
-La tabla `social_media_posts` se crea automáticamente al arrancar la aplicación.
-
----
-
-## Ejecución
+La tabla `social_media_posts` se crea al arrancar.
 
 ```powershell
-.\.venv_clean\Scripts\Activate.ps1
 python -m uvicorn m3_pablo_garciaMarquez:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Documentación interactiva (Swagger): [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
+| Recurso | Valor |
+|---------|--------|
+| API | [http://127.0.0.1:8000](http://127.0.0.1:8000) |
+| Swagger | [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) |
+
+No subas `.env` al repositorio.
 
 ---
 
-## Modelo de datos — `SocialMediaPost`
+## Modelo de datos
 
-| Campo | Tipo | Descripción |
-|---|---|---|
-| `id` | Integer | Clave primaria (autogenerada) |
-| `platform` | String | Red social (Instagram, LinkedIn, X, etc.) |
-| `title` | String | Título o tema del post |
-| `tone` | String | Estilo (formal, informal, divertido…) |
-| `content` | String | Texto del contenido |
-| `hashtags` | String | Hashtags sugeridos |
-| `link` | String | Enlace externo (opcional) |
-| `created_at` | DateTime | Fecha de creación |
+Tabla `social_media_posts`:
 
----
-
-## Endpoints
-
-### `GET /`
-
-Comprueba que la API está activa.
-
-**Response 200:**
-```json
-{
-  "message": "API para generación de contenidos con IA está en funcionamiento."
-}
-```
+| Campo | Tipo | Notas |
+|-------|------|--------|
+| `id` | Integer | PK auto |
+| `platform` | String(50) | Instagram, LinkedIn, X… |
+| `title` | String(255) | Tema del post |
+| `tone` | String(50) | formal, divertido… |
+| `content` | String(1000) | Cuerpo |
+| `hashtags` | String(255) | Opcional |
+| `link` | String(255) | Opcional |
+| `created_at` | DateTime | UTC |
 
 ---
 
-### `GET /api/contents`
+## API REST
 
-Devuelve todos los registros almacenados.
+| Método | Ruta | Descripción |
+|--------|------|-------------|
+| GET | `/` | Health / mensaje de arranque |
+| GET | `/api/contents` | Lista todos → `{ "contents": [...] }` |
+| GET | `/api/contents/{id}` | Uno por id (404 si no existe) |
+| POST | `/api/contents` | Alta manual (201) |
+| PUT | `/api/contents/{id}` | Actualización completa |
+| DELETE | `/api/contents/{id}` | Borrado (204) |
+| POST | `/api/contents/generate` | Prompt → IA → guarda post (201) |
 
-**Response 200:**
-```json
-{
-  "contents": [
-    {
-      "id": 1,
-      "platform": "Instagram",
-      "title": "Mi primer post",
-      "tone": "divertido",
-      "content": "Contenido del post...",
-      "hashtags": "#python #api",
-      "link": null,
-      "created_at": "2026-06-08T19:57:23"
-    }
-  ]
-}
-```
+### Body de alta manual
 
----
-
-### `GET /api/contents/{id}`
-
-Devuelve un registro por su ID.
-
-**Response 200:** Objeto `SocialMediaPost`  
-**Response 404:** `{"detail": "Content not found"}`
-
----
-
-### `POST /api/contents`
-
-Crea un nuevo registro manualmente.
-
-**Request:**
 ```json
 {
   "platform": "LinkedIn",
   "title": "Ventajas de Python",
   "tone": "profesional",
-  "content": "Python es uno de los lenguajes más demandados del mercado...",
+  "content": "Python es uno de los lenguajes más demandados...",
   "hashtags": "#Python #Programacion",
   "link": "https://www.python.org"
 }
 ```
 
-**Response 201:** Objeto `SocialMediaPost` creado.
+### Body de generación IA
 
----
-
-### `PUT /api/contents/{id}`
-
-Actualiza un registro existente.
-
-**Request:** Mismo formato que `POST /api/contents`  
-**Response 200:** Objeto actualizado  
-**Response 404:** `{"detail": "Content not found"}`
-
----
-
-### `DELETE /api/contents/{id}`
-
-Elimina un registro por su ID.
-
-**Response 204:** Sin contenido  
-**Response 404:** `{"detail": "Content not found"}`
-
----
-
-### `POST /api/contents/generate`
-
-Genera un nuevo post mediante IA a partir de un prompt y lo guarda en la base de datos.
-
-**Request:**
 ```json
 {
-  "prompt": "Crea un post divertido para Instagram sobre un perro golden retriever que se cree influencer y posa con gafas de sol en la playa"
+  "prompt": "Crea un post divertido para Instagram sobre un perro golden retriever influencer en la playa"
 }
 ```
 
-**Response 201:**
-```json
-{
-  "id": 2,
-  "platform": "Instagram",
-  "title": "El influencer de cuatro patas",
-  "tone": "divertido",
-  "content": "Cuando tu perro tiene más seguidores que tú...",
-  "hashtags": "#PerroInfluencer #GoldenRetriever #Playa",
-  "link": null,
-  "created_at": "2026-06-08T20:15:00"
-}
-```
-
-**Response 400:** Formato de contenido generado inválido  
-**Response 500:** Error en la llamada a Azure OpenAI
+Errores: **400** (JSON generado inválido), **404** (id inexistente), **500** (fallo Azure OpenAI).
 
 ---
 
-## Estructura del proyecto
+## Ejemplos curl
 
-```
-M4_ACT3_Pablo_GarciaMarquez/
-├── m3_pablo_garciaMarquez.py  # Archivo de entrega (aplicación completa)
-├── main.py                    # Copia de trabajo (equivalente al de entrega)
-├── requirements.txt           # Dependencias del proyecto
-├── .env                       # Variables de entorno (no compartir)
-├── README.md                  # Este archivo
-├── checklist.md               # Lista de tareas de la actividad
-└── actividad.md               # Enunciado de la actividad
+```powershell
+# Health
+curl -s http://127.0.0.1:8000/
+
+# Listar
+curl -s http://127.0.0.1:8000/api/contents
+
+# Crear manual
+curl -s -X POST http://127.0.0.1:8000/api/contents `
+  -H "Content-Type: application/json" `
+  -d "{\"platform\":\"Instagram\",\"title\":\"Demo\",\"tone\":\"divertido\",\"content\":\"Hola mundo del content AI\",\"hashtags\":\"#demo\"}"
+
+# Generar con IA
+curl -s -X POST http://127.0.0.1:8000/api/contents/generate `
+  -H "Content-Type: application/json" `
+  -d "{\"prompt\":\"Post profesional en LinkedIn sobre CI/CD con Azure DevOps\"}"
 ```
 
 ---
 
-## Notas técnicas
+## Stack
 
-- La librería `openai` debe estar en la versión **0.28.0** para compatibilidad con Azure OpenAI (`openai.api_type = "azure"`).
-- Usa siempre el entorno virtual `.venv_clean` para evitar conflictos de versiones con el Python del sistema.
-- El endpoint de generación solicita a la IA una respuesta en formato JSON estructurado, que se valida con Pydantic antes de guardarse.
+| Capa | Tecnología |
+|------|------------|
+| API | FastAPI + Uvicorn |
+| Model | SQLAlchemy + MySQL (pymysql) |
+| Validación | Pydantic |
+| IA | `openai==0.28.0` (Azure legacy) |
+| Config | python-dotenv |
+
+---
+
+## Solución de problemas
+
+| Problema | Qué revisar |
+|----------|-------------|
+| Error de conexión MySQL | Servicio MySQL; `DATABASE_URL`; BD creada |
+| Fallo al generar | Endpoint, key, deployment; versión `openai==0.28.0` |
+| Conflicto de SDK openai | Usa el venv `.venv_clean`, no el Python global |
+| Puerto 8000 ocupado | `--port 8002` |
+
+---
+
+## Roadmap
+
+- Tests pytest (CRUD + generate mockeado).
+- Separar en módulos (`models`, `routes`, `services`) como el resto del portfolio.
+- Migrar al SDK `openai` moderno / `AzureOpenAI`.
+
+---
+
+## Licencia
+
+[MIT](LICENSE) — software libre: puedes usar, modificar y redistribuir con la atribución correspondiente.
+
+---
+
+## Autor
+
+**Pablo García Márquez** — M4 Actividad 3 (generación de contenidos con IA).
